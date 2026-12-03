@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Микрофон на скруглённом квадрате. Только заливки/линии (fillType на API 23 нет). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#FFB3261E"
+        android:pathData="M14,2h20a12,12 0 0 1 12,12v20a12,12 0 0 1 -12,12h-20a12,12 0 0 1 -12,-12v-20a12,12 0 0 1 12,-12z" />
+    <path android:fillColor="#FFF9DEDC"
+        android:pathData="M24,8a6,6 0 0 1 6,6v10a6,6 0 0 1 -12,0v-10a6,6 0 0 1 6,-6z" />
+    <path android:strokeColor="#FFF9DEDC" android:strokeWidth="3" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:pathData="M14,23a10,10 0 0 0 20,0M24,33v6M18,39h12" />
+</vector>
