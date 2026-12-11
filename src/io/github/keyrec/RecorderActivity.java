@@ -143,7 +143,7 @@ public final class RecorderActivity extends Activity implements RecordService.Ca
 
     /** Перечитать каталог и досчитать неизвестные длительности в фоне. */
     private void rescan() {
-        st.scan();
+        st.scan(activeFile());
         view.sel = Math.max(0, Math.min(view.sel, st.recs.size() - 1));
         final List<Store.Rec> todo = new ArrayList<>();
         for (Store.Rec r : st.recs) if (r.dur < 0) todo.add(r);
@@ -294,6 +294,18 @@ public final class RecorderActivity extends Activity implements RecordService.Ca
 
     private boolean recording() {
         return RecordService.current() != null || starting;
+    }
+
+    /** Файл, который пишется прямо сейчас; null, если записи нет. */
+    private static File activeFile() {
+        AacRecorder r = RecordService.current();
+        return r != null ? r.file : null;
+    }
+
+    /** true, если файл — текущая запись: его нельзя удалять или отправлять. */
+    private static boolean isActive(File f) {
+        File a = activeFile();
+        return a != null && a.equals(f);
     }
 
     // ---------------- плеер ----------------
@@ -629,11 +641,15 @@ public final class RecorderActivity extends Activity implements RecordService.Ca
     private void openMenu(int selId) {
         List<Integer> ids = new ArrayList<>();
         boolean onRec = view.screen == RecorderView.LIST && !st.recs.isEmpty();
+        final Store.Rec cur = onRec ? st.recs.get(view.sel) : null;
+        boolean active = cur != null && isActive(cur.file);
         if (view.screen == RecorderView.MAIN) ids.add(M_LIST);
         if (onRec) {
             ids.add(M_PLAY);
-            ids.add(M_DELETE);
-            ids.add(M_SHARE);
+            if (!active) { // активную запись нельзя удалять или отправлять
+                ids.add(M_DELETE);
+                ids.add(M_SHARE);
+            }
             ids.add(M_INFO);
         }
         ids.add(M_QUALITY);
@@ -643,7 +659,7 @@ public final class RecorderActivity extends Activity implements RecordService.Ca
         if (view.screen == RecorderView.MAIN) ids.add(M_EXIT);
         RecorderView.Sheet s = new RecorderView.Sheet();
         s.kind = SHEET_MENU;
-        s.title = onRec ? st.recs.get(view.sel).name : "Меню";
+        s.title = cur != null ? cur.name + (active ? " · пишется" : "") : "Меню";
         int n = ids.size();
         s.ids = new int[n];
         s.main = new String[n];
@@ -770,6 +786,10 @@ public final class RecorderActivity extends Activity implements RecordService.Ca
     private void deleteSelected() {
         if (st.recs.isEmpty()) return;
         Store.Rec r = st.recs.get(view.sel);
+        if (isActive(r.file)) { // защита от удаления файла, в который идёт запись
+            view.showSnack("Запись ещё идёт — сначала остановите");
+            return;
+        }
         st.forget(r.file);
         boolean ok = r.file.delete();
         try {
@@ -782,6 +802,10 @@ public final class RecorderActivity extends Activity implements RecordService.Ca
     }
 
     private void share(Store.Rec r) {
+        if (isActive(r.file)) { // незавершённый файл отправлять нельзя
+            view.showSnack("Запись ещё идёт — отправить нельзя");
+            return;
+        }
         Intent send = new Intent(Intent.ACTION_SEND)
                 .setType(Store.mime(r.file))
                 .putExtra(Intent.EXTRA_STREAM, Uri.fromFile(r.file));

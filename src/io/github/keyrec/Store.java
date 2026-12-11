@@ -84,13 +84,15 @@ final class Store {
         return "audio/*";
     }
 
-    /** Перечитать каталог (быстро: только имена/размеры, длительности — из кеша). */
-    void scan() {
+    /** Перечитать каталог (быстро: только имена/размеры, длительности — из кеша).
+     *  skip — файл текущей записи: он ещё пишется и в список попадать не должен. */
+    void scan(File skip) {
         recs.clear();
         File[] files = dir().listFiles();
         if (files == null) return;
         for (File f : files) {
             if (!f.isFile() || !isAudio(f.getName())) continue;
+            if (skip != null && f.getAbsolutePath().equals(skip.getAbsolutePath())) continue;
             Rec r = new Rec();
             r.file = f;
             String n = f.getName();
